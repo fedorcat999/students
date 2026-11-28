@@ -68,32 +68,21 @@ key_name               = var.key_name
 vpc_security_group_ids = [aws_security_group.app_sg.id]
 
 user_data = <<-EOF
-#!/bin/bash
-set -e
-apt-get update -y
-apt-get install -y ca-certificates curl gnupg
-install -m 0755 -d /etc/apt/keyrings
-curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
-chmod a+r /etc/apt/keyrings/docker.gpg
-echo 
+      #!/bin/bash
+      set -e
+      apt-get update -y
+      apt-get install -y ca-certificates curl gnupg
 
-"deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu 
+      if ! command -v docker >/dev/null 2>&1; then
+        curl -fsSL https://get.docker.com -o get-docker.sh
+        sh get-docker.sh || (apt-get update -y && apt-get install -y docker.io)
+      fi
 
-$(. /etc/os-release && echo "$VERSION_CODENAME") stable" | 
-
-tee /etc/apt/sources.list.d/docker.list > /dev/null
-apt-get update -y
-apt-get install -y docker-ce docker-ce-cli containerd.io
-
-          systemctl start docker
-          systemctl enable docker
-
-          docker pull ${var.docker_image}
-          docker rm -f student-app || true
-          docker run -d --restart unless-stopped --name student-app \
-            -p ${var.app_port}:${var.app_port} \ ${var.docker_image}
-          EOF
-
+      systemctl enable --now docker
+      docker pull ${var.docker_image}
+      docker rm -f fedir-app || true
+      docker run -d --name fedir-app --restart unless-stopped -p 8000:8000 ${var.docker_image}
+    EOF
 
 tags = {
 Name = "fedir-student-app"
