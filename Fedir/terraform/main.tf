@@ -29,7 +29,7 @@ values = ["hvm"]
 }
 
 resource "aws_security_group" "app_sg" {
-name        = "fedir-app-sg"
+name        = "fedir-app-sg-v2"
 description = "Allow SSH and application port"
 
 ingress {
